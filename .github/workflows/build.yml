@@ -1,0 +1,29 @@
+name: Build Wii U
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Put files where the CMake expects them
+        run: |
+          mkdir -p src
+          cp ai_studio_code.cpp src/main.cpp
+          cp ai_studio_code.txt CMakeLists.txt
+      - name: Build (same command AI Studio gave you)
+        run: |
+          docker run --rm -v "$(pwd):/project" devkitpro/devkitppc:latest bash -c "
+            cd /project &&
+            dkp-pacman -Syu --noconfirm &&
+            dkp-pacman -S --noconfirm wut wiiu-sdl2 &&
+            cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE=\$DEVKITPRO/cmake/WiiU.cmake -DWIIU=ON &&
+            cmake --build build
+          "
+      - uses: actions/upload-artifact@v7
+        with:
+          name: astralis-wiiu
+          path: |
+            build/*.wuhb
+            build/*.rpx
