@@ -1,0 +1,61 @@
+name: Build Astralis for Wii U
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-wiiu:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitppc:20261102
+
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+
+      - name: Verify devkitPro Wii U toolchain and SDL2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake
+          test -f /opt/devkitpro/portlibs/wiiu/include/SDL2/SDL.h \
+            || test -f /opt/devkitpro/portlibs/wiiu/include/SDL.h
+          test -f /opt/devkitpro/portlibs/wiiu/lib/libSDL2.a
+          echo "WUT, Wii U portlibs and SDL2 are present."
+
+      - name: Configure Wii U build
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake
+          /opt/devkitpro/portlibs/wiiu/bin/powerpc-eabi-cmake \
+            -S . -B build-wiiu \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_PREFIX_PATH="/opt/devkitpro/portlibs/wiiu"
+
+      - name: Compile and package RPX/WUHB
+        run: cmake --build build-wiiu --parallel 2
+
+      - name: Check packaged output
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s build-wiiu/astralis.wuhb
+          test -s build-wiiu/astralis.rpx
+          ls -lh build-wiiu/astralis.wuhb build-wiiu/astralis.rpx
+
+      - name: Upload Wii U build
+        uses: actions/upload-artifact@v4
+        with:
+          name: astralis-wiiu-build
+          path: |
+            build-wiiu/astralis.wuhb
+            build-wiiu/astralis.rpx
+          if-no-files-found: error
+          retention-days: 30
