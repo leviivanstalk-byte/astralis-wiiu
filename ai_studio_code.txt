@@ -1,0 +1,19 @@
+cmake_minimum_required(VERSION 3.13)
+project(astralis CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+find_package(SDL2 REQUIRED)
+
+add_executable(astralis src/main.cpp)
+target_link_libraries(astralis PRIVATE SDL2::SDL2)
+
+if(WIIU)
+    wut_create_rpx(astralis)
+    wut_create_wuhb(astralis
+        NAME "Astralis: Shattered Skies"
+        SHORTNAME "Astralis 3D"
+        AUTHOR "Astralis Homebrew"
+    )
+endif()
